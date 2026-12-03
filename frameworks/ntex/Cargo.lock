@@ -1292,9 +1292,9 @@ dependencies = [
 
 [[package]]
 name = "ntex-files"
-version = "4.8.1"
+version = "4.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c5516d70ac7717bc91abdb2d3bb03bc519a3416f88d55b863508a418debd5c8b"
+checksum = "00fe3bfa61390cfc9110896b0ffc82fde444de624fff10ebb94271da7a3cd6a0"
 dependencies = [
  "bitflags",
  "futures",
@@ -1308,7 +1308,6 @@ dependencies = [
  "ntex",
  "ntex-http",
  "percent-encoding",
- "regex",
  "thiserror",
  "unicase",
  "v_html5escape",
