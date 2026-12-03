@@ -13,12 +13,11 @@ ntex 4 on its native runtime.
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/baseline11` | GET | Sums query parameter values |
-| `/baseline11` | POST | Sums query parameters + request body |
-| `/baseline2` | GET | Sums query parameter values |
+| `/baseline11` | GET | Sums the `a` and `b` query parameters |
+| `/baseline11` | POST | Sums the `a` and `b` query parameters + request body |
 | `/pipeline` | GET | Returns `ok` |
 | `/delay/{ms}` | GET | Asynchronously waits `ms` milliseconds and returns the delay |
-| `/json/{count}?m=N` | GET | First `count` dataset items with `total = price * quantity * m` |
+| `/json/{count}?m=N` | GET | First `count` dataset items with `total = price * quantity * m` (`m` defaults to 1) |
 | `/echo` | POST | Returns the request body back verbatim |
 | `/static/{name}` | GET | Serves `/data/static/{name}` from disk, preferring a `.br`/`.gz` sibling |
 | `/async-db?min=&max=&limit=` | GET | Items with `price` in range from Postgres, up to `limit` (1-50) |
@@ -41,7 +40,9 @@ by the `ntex-h2` entry.
   thread. The server is assembled with `ntex::server::build()` because
   `web::HttpServer` serves one app on every listener, and only 8080
   compresses JSON
-- Timer resolution is 1 ms instead of the default 16 ms
+- `/delay` waits with `ntex::time::sleep_precise`, on ntex's precise timer
+  wheel, which fires within 1 ms of the deadline; every other timer keeps the
+  default 16 ms resolution
 - On Linux the native runtime selects io-uring when available and falls back to
   polling; other Unix platforms use polling
 - Routing and extraction through `ntex::web` resources and the `Query`, `Path`,
@@ -54,7 +55,7 @@ by the `ntex-h2` entry.
 - The dataset is leaked once at startup so responses borrow it rather than
   cloning every string
 - `PayloadConfig` in `WebAppConfig` is raised to 64 MiB to support 20 MiB uploads
-- json-tls on 8081 through rustls with ring, ALPN pinned to `http/1.1` so an
+- json-tls on 8081 through rustls with aws-lc-rs, ALPN pinned to `http/1.1` so an
   h2-capable client is never offered the upgrade on the HTTP/1.1 port
 - Static files are opened per request through `ntex_files::NamedFile`, so a
   replaced file is served immediately. ntex-files has no precompressed API, so
