@@ -226,7 +226,7 @@ fn load_tls_config(
     key: impl std::io::Read,
     alpn: &[&[u8]],
 ) -> std::io::Result<rustls::ServerConfig> {
-    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let certs =
         rustls_pemfile::certs(&mut std::io::BufReader::new(cert)).collect::<Result<_, _>>()?;
     let private = rustls_pemfile::private_key(&mut std::io::BufReader::new(key))?

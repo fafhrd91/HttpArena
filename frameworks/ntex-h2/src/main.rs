@@ -121,7 +121,7 @@ async fn json_items(
 }
 
 fn load_tls_config(cert: &Path, key: &Path) -> io::Result<rustls::ServerConfig> {
-    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let certs = CertificateDer::pem_file_iter(cert)
         .and_then(|certs| certs.collect::<Result<Vec<_>, _>>())
         .map_err(io::Error::other)?;

@@ -55,7 +55,7 @@ by the `ntex-h2` entry.
 - The dataset is leaked once at startup so responses borrow it rather than
   cloning every string
 - `PayloadConfig` in `WebAppConfig` is raised to 64 MiB to support 20 MiB uploads
-- json-tls on 8081 through rustls with aws-lc-rs, ALPN pinned to `http/1.1` so an
+- json-tls on 8081 through rustls with ring, ALPN pinned to `http/1.1` so an
   h2-capable client is never offered the upgrade on the HTTP/1.1 port
 - Static files are opened per request through `ntex_files::NamedFile`, so a
   replaced file is served immediately. ntex-files has no precompressed API, so
