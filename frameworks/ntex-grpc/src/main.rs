@@ -1,6 +1,10 @@
 use std::{convert::Infallible, io, path::Path};
 
-use ntex::{http, server::LoadBalancing, service::ServiceFactory};
+use ntex::{
+    http,
+    server::{Affinity, LoadBalancing},
+    service::ServiceFactory,
+};
 use ntex_grpc::server;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
 
@@ -54,9 +58,12 @@ async fn main() -> io::Result<()> {
     // ntex starts one worker per available CPU; each serves h2c with prior
     // knowledge, so the first bytes on a connection are the h2 preface.
     // Each worker accepts connections on its own `SO_REUSEPORT` listener.
+    // Workers are not pinned to CPUs, so at low request rates the scheduler
+    // can wake them on CPUs with warm caches.
     let mut srv = ntex::server::build()
         .backlog(8192)
         .load_balancing(LoadBalancing::Reuseport)
+        .affinity(Affinity::Disabled)
         .bind(
             "grpc",
             "0.0.0.0:8080",

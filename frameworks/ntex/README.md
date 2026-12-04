@@ -35,11 +35,12 @@ by the `ntex-h2` entry.
   1 s and 5 s defaults, the connection profiles leave a connection idle for
   up to 4 s before its first request and between requests. The TLS handshake
   timeout is raised to 10 s from 5 s for the CON-1M-TLS connect phase
-- Default worker count, one per CPU the process may use. Each worker accepts
-  on its own `SO_REUSEPORT` listener with backlog 4096; there is no accept
-  thread. The server is assembled with `ntex::server::build()` because
-  `web::HttpServer` serves one app on every listener, and only 8080
-  compresses JSON
+- Default worker count, one per CPU the process may use, not pinned to CPUs
+  (`Affinity::Disabled`) so the scheduler can wake them on CPUs with warm
+  caches at low request rates. Each worker accepts on its own `SO_REUSEPORT`
+  listener with backlog 4096; there is no accept thread. The server is
+  assembled with `ntex::server::build()` because `web::HttpServer` serves one
+  app on every listener, and only 8080 compresses JSON
 - `/delay` waits with `ntex::time::sleep_precise`, on ntex's precise timer
   wheel, which fires within 1 ms of the deadline; every other timer keeps the
   default 16 ms resolution
@@ -82,5 +83,5 @@ by the `ntex-h2` entry.
   Database errors return `500` in the same cases as `/async-db`
 - A missing `/certs` leaves the TLS listeners down instead of aborting startup:
   `validate.sh` mounts the directory only for entries subscribed to a TLS test
-- Docker release builds use `target-cpu=native` and ThinLTO, together with the
-  manifest's `opt-level=3` and `codegen-units=1`.
+- Release builds use fat LTO, `opt-level=3` and `codegen-units=1` from the
+  manifest; Docker builds add `target-cpu=native`.

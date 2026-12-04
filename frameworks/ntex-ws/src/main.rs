@@ -3,7 +3,7 @@ use std::io;
 use ntex::codec::Encoder;
 use ntex::http::{HttpService, Request, Response, ResponseError, body::BodySize, h1};
 use ntex::io::{Filter, Io};
-use ntex::server::LoadBalancing;
+use ntex::server::{Affinity, LoadBalancing};
 use ntex::util::ByteString;
 use ntex::ws;
 
@@ -104,6 +104,8 @@ async fn main() -> io::Result<()> {
         .backlog(8192)
         // each worker accepts on its own `SO_REUSEPORT` listener
         .load_balancing(LoadBalancing::Reuseport)
+        // unpinned workers can be woken on CPUs with warm caches
+        .affinity(Affinity::Disabled)
         .bind(
             "ws",
             "0.0.0.0:8080",

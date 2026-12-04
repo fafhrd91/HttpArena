@@ -2,7 +2,7 @@ use std::path::Path;
 
 use atoi::FromRadix10SignedChecked;
 use ntex::http::{self, HttpService, HttpServiceConfig};
-use ntex::server::LoadBalancing;
+use ntex::server::{Affinity, LoadBalancing};
 use ntex::time::Seconds;
 use ntex::util::Bytes;
 use ntex::web::{self, App, HttpResponse, middleware};
@@ -253,8 +253,8 @@ async fn main() -> std::io::Result<()> {
     let dataset: &'static [DatasetItem] = Box::leak(load_dataset().into_boxed_slice());
     let static_dir: &'static Path = Path::new("/data/static");
 
-    // ntex starts one worker per CPU the process may use and pins each worker
-    // to one CPU, so the count is taken here, before any worker starts.
+    // ntex starts one worker per CPU the process may use; the count is taken
+    // here, before any worker starts, so it does not depend on worker affinity.
     db::set_workers(std::thread::available_parallelism().map_or(1, |n| n.get()));
 
     let app = async move |_: &(), compress: bool| {
@@ -267,10 +267,12 @@ async fn main() -> std::io::Result<()> {
     // Each worker accepts connections on its own `SO_REUSEPORT` listener, the
     // kernel spreads new connections between them; no accept thread. The
     // backlog applies to every listener, CON-1M opens 31,250 connections at
-    // once per load generator process.
+    // once per load generator process. Workers are not pinned to CPUs, so at
+    // low request rates the scheduler can wake them on CPUs with warm caches.
     let mut server = ntex::server::build()
         .backlog(4096)
         .load_balancing(LoadBalancing::Reuseport)
+        .affinity(Affinity::Disabled)
         .bind("http", "0.0.0.0:8080", server_cfg(), async move |st| {
             HttpService::new(app(st, true).await)
         })?;

@@ -26,5 +26,5 @@ rcgen = "0.14"
 [profile.release]
 opt-level = 3
 codegen-units = 1
-lto = "thin"
+lto = "fat"
 panic = "abort"
