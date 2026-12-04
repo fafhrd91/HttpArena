@@ -2,7 +2,7 @@ use std::path::Path;
 
 use atoi::FromRadix10SignedChecked;
 use ntex::http::{self, HttpService, HttpServiceConfig};
-use ntex::server::{Affinity, LoadBalancing};
+use ntex::server::LoadBalancing;
 use ntex::time::Seconds;
 use ntex::util::Bytes;
 use ntex::web::{self, App, HttpResponse, middleware};
@@ -267,12 +267,10 @@ async fn main() -> std::io::Result<()> {
     // Each worker accepts connections on its own `SO_REUSEPORT` listener, the
     // kernel spreads new connections between them; no accept thread. The
     // backlog applies to every listener, CON-1M opens 31,250 connections at
-    // once per load generator process. Workers are not pinned to CPUs, so at
-    // low request rates the scheduler can wake them on CPUs with warm caches.
+    // once per load generator process.
     let mut server = ntex::server::build()
         .backlog(4096)
         .load_balancing(LoadBalancing::Reuseport)
-        .affinity(Affinity::Disabled)
         .bind("http", "0.0.0.0:8080", server_cfg(), async move |st| {
             HttpService::new(app(st, true).await)
         })?;

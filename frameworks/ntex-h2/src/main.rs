@@ -1,7 +1,7 @@
 use std::{io, path::Path};
 
 use ntex::http::{self, HttpService};
-use ntex::server::{Affinity, LoadBalancing};
+use ntex::server::LoadBalancing;
 use ntex::web::{self, App, HttpResponse};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
 use serde::{Deserialize, Serialize};
@@ -159,12 +159,9 @@ async fn main() -> io::Result<()> {
     // HTTP/2-only service: every connection must open with the h2 preface
     // (prior knowledge), there is no HTTP/1.1 fallback on this port.
     // Each worker accepts connections on its own `SO_REUSEPORT` listener.
-    // Workers are not pinned to CPUs, so at low request rates the scheduler
-    // can wake them on CPUs with warm caches.
     let mut srv = ntex::server::build()
         .backlog(8192)
         .load_balancing(LoadBalancing::Reuseport)
-        .affinity(Affinity::Disabled)
         .bind(
             "h2c",
             "0.0.0.0:8082",
