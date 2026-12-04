@@ -215,7 +215,7 @@ fn server_cfg() -> ntex::SharedCfg {
         .add(
             HttpServiceConfig::new()
                 .set_client_timeout(Seconds(10))
-                .set_keepalive(Seconds(10)),
+                .set_keepalive(Seconds(35)),
         )
         .add(ntex::tls::TlsConfig::new().set_handshake_timeout(Seconds(10)))
         .into()
