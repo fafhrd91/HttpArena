@@ -823,9 +823,9 @@ dependencies = [
 
 [[package]]
 name = "ntex"
-version = "4.12.3"
+version = "4.12.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9ffed0346d449735ef0a2a2ba05f318e384179b0444f61668dd24464226d826c"
+checksum = "e7c7c42d35cc84b49821df12e2f84887a41f0b607906ac1fa7b00940a3d30e4a"
 dependencies = [
  "atoi_simd",
  "base64 0.23.1",
@@ -1121,9 +1121,9 @@ dependencies = [
 
 [[package]]
 name = "ntex-server"
-version = "4.7.0"
+version = "4.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a69ee287cdc9dc5cd8fd8e136fdef3d4fe3d541f74563ae8d85a545ca4c2631b"
+checksum = "5e740d52771824f33636905cb7f574432b20e9fa0770388a5bbf4384af8f6a5a"
 dependencies = [
  "async-channel",
  "event-listener",
@@ -1157,9 +1157,9 @@ dependencies = [
 
 [[package]]
 name = "ntex-tls"
-version = "4.10.1"
+version = "4.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9437c22066b3904edf4bc02c9bdfb2b5552c22168b80c3a202e8d24c19414bc7"
+checksum = "d100abe60124d3aac7208361eaa9a5b8636fa3b953d685b9c77e21e64a9807e8"
 dependencies = [
  "base64 0.23.1",
  "hex",
