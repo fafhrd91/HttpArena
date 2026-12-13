@@ -55,9 +55,8 @@ by the `ntex-h2` entry.
 - The dataset is leaked once at startup so responses borrow it rather than
   cloning every string
 - `PayloadConfig` in `WebAppConfig` is raised to 64 MiB to support 20 MiB uploads
-- TLS on 8081 uses rustls with ring and offers only `http/1.1` via ALPN.
-  Like `ntex-h2` and `ntex-grpc`, it prefers TLS 1.3 AES-128-GCM when the
-  client offers it and keeps the other default cipher suites as fallbacks.
+- TLS on 8081 uses ntex's `TlsServerAcceptor` with the rustls backend and the
+  ring provider, and offers only `http/1.1` via ALPN.
 - Static files are opened per request through `ntex_files::NamedFile`, so a
   replaced file is served immediately. ntex-files has no precompressed API, so
   the handler picks the best `.br`/`.gz` sibling accepted by `Accept-Encoding`

@@ -1,9 +1,11 @@
-use std::path::Path;
+use std::{io, path::Path};
 
 use atoi::FromRadix10SignedChecked;
 use ntex::http::{self, HttpService, HttpServiceConfig};
 use ntex::server::LoadBalancing;
 use ntex::time::Seconds;
+use ntex::tls::server::{TlsServerAcceptor, TlsServerConfig};
+use ntex::tls::{ALPN_HTTP1, Rustls, x509::Identity};
 use ntex::util::Bytes;
 use ntex::web::{self, App, HttpResponse, middleware};
 use serde::{Deserialize, Serialize};
@@ -221,33 +223,17 @@ fn server_cfg() -> ntex::SharedCfg {
         .into()
 }
 
-fn load_tls_config(
-    cert: impl std::io::Read,
-    key: impl std::io::Read,
-    alpn: &[&[u8]],
-) -> std::io::Result<rustls::ServerConfig> {
-    let mut provider = rustls::crypto::ring::default_provider();
-    provider
-        .cipher_suites
-        .sort_by_key(|s| s.suite() != rustls::CipherSuite::TLS13_AES_128_GCM_SHA256);
-    let certs =
-        rustls_pemfile::certs(&mut std::io::BufReader::new(cert)).collect::<Result<_, _>>()?;
-    let private = rustls_pemfile::private_key(&mut std::io::BufReader::new(key))?
-        .expect("no private key in server.key");
-    let mut tls = rustls::ServerConfig::builder_with_provider(provider.into())
-        .with_safe_default_protocol_versions()
-        .map_err(std::io::Error::other)?
-        .with_no_client_auth()
-        .with_single_cert(certs, private)
-        .expect("bad certificate/key pair");
-    tls.ignore_client_order = true;
-    // Load clients never resume sessions, so skip issuing TLS 1.3 tickets.
-    tls.send_tls13_tickets = 0;
-    tls.alpn_protocols = alpn.iter().map(|p| p.to_vec()).collect();
-    Ok(tls)
+fn tls_acceptor(cert: &[u8], key: &[u8], alpn: &[&str]) -> io::Result<TlsServerAcceptor<Rustls>> {
+    let identity = Identity::from_pem(cert, key).map_err(io::Error::other)?;
+    let cfg = TlsServerConfig::new(identity)
+        .alpn(alpn)
+        .rustls_hook(|tls| {
+            // Load clients never resume sessions, so skip issuing TLS 1.3 tickets.
+            tls.send_tls13_tickets = 0;
+            Ok(())
+        });
+    TlsServerAcceptor::new(&cfg, Rustls)
 }
-
-const ALPN_H1: &[&[u8]] = &[b"http/1.1"];
 
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -287,13 +273,9 @@ async fn main() -> std::io::Result<()> {
     let key = Path::new("/certs/server.key");
     if cert.exists() && key.exists() {
         // json-tls and static-tls on 8081 are exclusively HTTP/1.1.
-        let tls = load_tls_config(
-            std::fs::File::open(cert)?,
-            std::fs::File::open(key)?,
-            ALPN_H1,
-        )?;
+        let tls = tls_acceptor(&std::fs::read(cert)?, &std::fs::read(key)?, &[ALPN_HTTP1])?;
         server = server.bind("tls-h1", "0.0.0.0:8081", server_cfg(), async move |st| {
-            http::rustls(tls.clone(), &[], HttpService::new(app(st, false).await))
+            http::over_tls(tls.clone(), HttpService::new(app(st, false).await))
         })?;
     }
 
@@ -386,24 +368,28 @@ mod tests {
     /// - Start a TLS server with `server_cfg()` and open a plain TCP connection.
     /// - Wait 6 s (past ntex's 5 s default deadline), then handshake with
     ///   rustls and send `GET /baseline11?a=1&b=2`.
-    /// - Confirm the server negotiates AES-128-GCM and returns `200 OK` with body `3`.
+    /// - Confirm the server returns `200 OK` with body `3`.
     #[ntex::test]
     async fn tls_handshake_after_six_idle_seconds() {
         let rcgen::CertifiedKey { cert, signing_key } =
             rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
-        let tls = load_tls_config(
+        let tls = tls_acceptor(
             cert.pem().as_bytes(),
             signing_key.serialize_pem().as_bytes(),
-            ALPN_H1,
+            &[ALPN_HTTP1],
         )
         .unwrap();
         let mut roots = rustls::RootCertStore::empty();
         roots.add(cert.der().clone()).unwrap();
-        let client_tls = rustls::ClientConfig::builder()
+        #[allow(deprecated)]
+        let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
+        let client_tls = rustls::ClientConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .unwrap()
             .with_root_certificates(roots)
             .with_no_client_auth();
         let server = test::server_with(
-            test::config().rustls(tls).server_cfg(server_cfg()),
+            test::config().tls(tls).server_cfg(server_cfg()),
             async |_| App::new().configure(|cfg| routes(cfg, &[], static_dir(), false)),
         );
 
@@ -423,10 +409,6 @@ mod tests {
         let mut buf = [0; 256];
         let n = stream.read(&mut buf).unwrap();
         let response = String::from_utf8_lossy(&buf[..n]);
-        assert_eq!(
-            stream.conn.negotiated_cipher_suite().unwrap().suite(),
-            rustls::CipherSuite::TLS13_AES_128_GCM_SHA256
-        );
         assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
         assert!(response.ends_with("\r\n\r\n3"), "{response}");
     }
@@ -527,7 +509,7 @@ mod tests {
     /// STATEMENT: The TLS app serves echo, delay and uncompressed JSON over HTTP/1.1.
     ///
     /// HOW:
-    /// - Start a rustls test server with the routes built as on 8081 (no compression).
+    /// - Start a TLS test server with the routes built as on 8081 (no compression).
     /// - Echo 10 KiB and 20 MiB bodies with `Accept-Encoding: gzip`; confirm HTTP/1.1,
     ///   no `Content-Encoding` and the same body.
     /// - Request `/json/50` (above the 1 KiB compression floor) with
@@ -537,24 +519,21 @@ mod tests {
     async fn native_tls_echo_and_delay() {
         let rcgen::CertifiedKey { cert, signing_key } =
             rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
-        let tls = load_tls_config(
+        let tls = tls_acceptor(
             cert.pem().as_bytes(),
             signing_key.serialize_pem().as_bytes(),
-            ALPN_H1,
+            &[ALPN_HTTP1],
         )
         .unwrap();
-        let mut roots = rustls::RootCertStore::empty();
-        roots.add(cert.der().clone()).unwrap();
-        let mut client_tls = rustls::ClientConfig::builder()
-            .with_root_certificates(roots)
-            .with_no_client_auth();
-        client_tls.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
+        let client_tls = ntex::tls::client::TlsClientConfig::new()
+            .roots([ntex::tls::x509::Certificate::from_der(cert.der().to_vec()).unwrap()]);
         let client = ntex::client::Client::builder()
-            .rustls(client_tls)
+            .tls(client_tls, ntex::tls::client::Rustls)
+            .unwrap()
             .build(ntex::SharedCfg::default());
         let server = test::server_with(
             test::config()
-                .rustls(tls)
+                .tls(tls)
                 .server_cfg(ntex::SharedCfg::default()),
             async |_| {
                 App::new()
