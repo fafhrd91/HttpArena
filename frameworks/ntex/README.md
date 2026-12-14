@@ -17,6 +17,7 @@ ntex 4 on its native runtime.
 | `/baseline11` | POST | Sums the `a` and `b` query parameters + request body |
 | `/pipeline` | GET | Returns `ok` |
 | `/delay/{ms}` | GET | Asynchronously waits `ms` milliseconds and returns the delay |
+| `/json?k=N` | POST | Reverses every array in the posted JSON document, then rotates each right by `N` places |
 | `/json/{count}?m=N` | GET | First `count` dataset items with `total = price * quantity * m` (`m` defaults to 1) |
 | `/echo` | POST | Returns the request body back verbatim |
 | `/static/{name}` | GET | Serves `/data/static/{name}` from disk, preferring a `.br`/`.gz` sibling |
@@ -47,9 +48,12 @@ by the `ntex-h2` entry.
   polling; other Unix platforms use polling
 - Routing and extraction through `ntex::web` resources and the `Query`, `Path`,
   and `Bytes` extractors
-- JSON serialized per request through `HttpResponse::json` using serde_json;
-  field order is the struct order
-- `Compress::default()` on the JSON resource handles content negotiation and
+- `POST /json` parses up to 1 MiB into `serde_json::Value` with `float_roundtrip`,
+  reorders arrays in place at every depth, and serializes the result with
+  `HttpResponse::json`. It uses `Bytes` so `/parse` keeps the default `Json` limit
+- `GET /json/{count}` serializes the dataset per request through `HttpResponse::json`
+  using serde_json; field order is the struct order
+- `Compress::default()` on `/json/{count}` handles content negotiation and
   per-request compression. Its default gzip encoder uses level 1; bodies below
   the framework's compression threshold remain uncompressed
 - The dataset is leaked once at startup so responses borrow it rather than

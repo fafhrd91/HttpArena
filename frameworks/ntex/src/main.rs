@@ -1,7 +1,7 @@
 use std::{io, path::Path};
 
 use atoi::FromRadix10SignedChecked;
-use ntex::http::{self, HttpService, HttpServiceConfig};
+use ntex::http::{self, HttpMessage, HttpService, HttpServiceConfig};
 use ntex::server::LoadBalancing;
 use ntex::time::Seconds;
 use ntex::tls::server::{TlsServerAcceptor, TlsServerConfig};
@@ -9,6 +9,7 @@ use ntex::tls::{ALPN_HTTP1, Rustls, x509::Identity};
 use ntex::util::Bytes;
 use ntex::web::{self, App, HttpResponse, middleware};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 mod db;
 mod fortunes;
@@ -155,6 +156,60 @@ async fn json_items(
         ))
 }
 
+#[derive(Deserialize)]
+struct JsonPostQuery {
+    k: usize,
+}
+
+fn reorder_arrays(value: &mut Value, k: usize) {
+    match value {
+        Value::Array(items) => {
+            let len = items.len();
+            if len > 1 {
+                // Reversing both parts gives the same order as reversing
+                // the whole array and then rotating it right by k.
+                let (left, right) = items.split_at_mut(k % len);
+                left.reverse();
+                right.reverse();
+            }
+            for item in items {
+                reorder_arrays(item, k);
+            }
+        }
+        Value::Object(fields) => {
+            for field in fields.values_mut() {
+                reorder_arrays(field, k);
+            }
+        }
+        // serde_json reads the integer -0 as -0.0. Whole numbers in this
+        // profile must round-trip as integers.
+        Value::Number(n) if n.is_f64() && n.as_f64() == Some(0.0) => *n = 0.into(),
+        _ => {}
+    }
+}
+
+async fn json_round_trip(
+    req: web::HttpRequest,
+    query: web::types::Query<JsonPostQuery>,
+    body: Bytes,
+) -> HttpResponse {
+    if !req.content_type().eq_ignore_ascii_case("application/json") {
+        return HttpResponse::UnsupportedMediaType().build();
+    }
+    // Keep the Json extractor's 32 KiB default for /parse.
+    if body.len() > 1024 * 1024 {
+        return HttpResponse::PayloadTooLarge().build();
+    }
+    let Ok(mut doc) = serde_json::from_slice::<Value>(&body) else {
+        return HttpResponse::BadRequest().build();
+    };
+    if query.k > 999_999_999 || !(doc.is_object() || doc.is_array()) {
+        return HttpResponse::BadRequest().build();
+    }
+    reorder_arrays(&mut doc, query.k);
+    HttpResponse::Ok().json(&doc)
+}
+
 // Echo: ntex has already collected the body (chunked or not) into Bytes, so
 // the response is that buffer unchanged.
 async fn echo_body(body: Bytes) -> HttpResponse {
@@ -190,6 +245,7 @@ fn routes(
             .route(web::post().to(baseline11_post)),
     )
     .service(web::resource("/pipeline").route(web::get().to(pipeline)))
+    .service(web::resource("/json").route(web::post().to(json_round_trip)))
     .service(web::resource("/async-db").route(web::get().to(db::async_db)))
     .service(web::resource("/fortunes").route(web::get().to(fortunes::fortunes)))
     .service(
@@ -429,6 +485,76 @@ mod tests {
                 .collect::<Vec<_>>()
                 .into_boxed_slice(),
         )
+    }
+
+    /// STATEMENT: `POST /json` reverses every array and rotates it right by `k`
+    /// modulo its length, preserving the types and values of its elements.
+    ///
+    /// HOW:
+    /// - POST a root array with `k=5`, including an empty array and a four-item
+    ///   array inside a singleton array in an object.
+    /// - Check both permutations, integer `-0`, a large integer and a fraction.
+    #[ntex::test]
+    async fn json_post_nested_arrays() {
+        let app = test::init_service(
+            App::new()
+                .with_config(app_config())
+                .configure(|cfg| routes(cfg, &[], static_dir(), true)),
+        )
+        .await;
+        let request = TestRequest::post()
+            .uri("/json?k=5")
+            .header(header::CONTENT_TYPE, "application/json")
+            .payload(r#"[{"a":[[-0,0.30000000000000004,9007199254740991,"x"]],"b":[]},true,null]"#);
+        let response = app.call(request.to_request()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "application/json"
+        );
+        let doc: Value = serde_json::from_slice(&test::read_body(response).await).unwrap();
+        assert_eq!(
+            doc,
+            serde_json::json!([
+                true, {"a": [[0, "x", 9_007_199_254_740_991_i64, 0.30000000000000004]], "b": []}, null
+            ])
+        );
+    }
+
+    /// STATEMENT: `POST /json` accepts a 1 MiB document without raising the
+    /// `Json` extractor limit on `/parse`, and rejects malformed JSON.
+    ///
+    /// HOW:
+    /// - POST the same 1 MiB array to both endpoints and check `200` and `413`.
+    /// - Add one byte of whitespace and check `413` on `/json`; check `400`
+    ///   for a truncated object.
+    #[ntex::test]
+    async fn json_post_body_limits() {
+        let app = test::init_service(
+            App::new()
+                .with_config(app_config())
+                .configure(|cfg| routes(cfg, &[], static_dir(), true)),
+        )
+        .await;
+        let body = Bytes::from(format!(r#"["{}"] "#, "x".repeat(1024 * 1024 - 4)));
+        let limit = body.slice(..1024 * 1024);
+        for (uri, payload, status) in [
+            ("/json?k=0", limit.clone(), StatusCode::OK),
+            ("/parse", limit, StatusCode::PAYLOAD_TOO_LARGE),
+            ("/json?k=0", body, StatusCode::PAYLOAD_TOO_LARGE),
+            (
+                "/json?k=1",
+                Bytes::from_static(b"{"),
+                StatusCode::BAD_REQUEST,
+            ),
+        ] {
+            let request = TestRequest::post()
+                .uri(uri)
+                .header(header::CONTENT_TYPE, "application/json")
+                .payload(payload);
+            let response = app.call(request.to_request()).await.unwrap();
+            assert_eq!(response.status(), status, "{uri}");
+        }
     }
 
     /// STATEMENT: `/json/{count}` returns the first `count` items with
