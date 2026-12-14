@@ -153,10 +153,9 @@ async fn main() -> io::Result<()> {
 
     // HTTP/2-only service: every connection must open with the h2 preface
     // (prior knowledge), there is no HTTP/1.1 fallback on this port.
-    // Spread long-lived HTTP/2 connections evenly across ready workers.
     let mut srv = ntex::server::build()
         .backlog(8192)
-        .load_balancing(LoadBalancing::RoundRobin)
+        .load_balancing(LoadBalancing::Reuseport)
         .bind(
             "h2c",
             "0.0.0.0:8082",
