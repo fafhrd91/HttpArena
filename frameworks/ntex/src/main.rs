@@ -281,14 +281,7 @@ fn server_cfg() -> ntex::SharedCfg {
 
 fn tls_acceptor(cert: &[u8], key: &[u8], alpn: &[&str]) -> io::Result<TlsServerAcceptor<Rustls>> {
     let identity = Identity::from_pem(cert, key).map_err(io::Error::other)?;
-    let cfg = TlsServerConfig::new(identity)
-        .alpn(alpn)
-        .rustls_hook(|tls| {
-            // Load clients never resume sessions, so skip issuing TLS 1.3 tickets.
-            tls.send_tls13_tickets = 0;
-            Ok(())
-        });
-    TlsServerAcceptor::new(&cfg, Rustls)
+    TlsServerAcceptor::new(&TlsServerConfig::new(identity).alpn(alpn), Rustls)
 }
 
 #[global_allocator]
