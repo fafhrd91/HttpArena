@@ -571,9 +571,9 @@ dependencies = [
 
 [[package]]
 name = "generator"
-version = "0.8.14"
+version = "0.8.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f4c75492d92a9ef4d26223a3d35070a9a652e5ad0c8bec7af0fdea63797c344"
+checksum = "aa83ebf2cebe8c974e052e120d354ccfd167556e0530602579f1ade5c2fae4b9"
 dependencies = [
  "libc",
  "log",
@@ -660,6 +660,8 @@ dependencies = [
  "mimalloc",
  "ntex",
  "ntex-files",
+ "ntex-net",
+ "ntex-server",
  "ntex-tls",
  "serde",
  "serde_json",
@@ -673,9 +675,9 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "httpdate"
-version = "1.0.3"
+version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9"
+checksum = "62d75c6c4b2ce8385bdbe2bd2355b3df6a50f75d42b18d460d05c6e094c025b3"
 
 [[package]]
 name = "instant"
@@ -916,9 +918,9 @@ dependencies = [
 
 [[package]]
 name = "ntex-bytes"
-version = "1.16.4"
+version = "1.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "700c194ad4b23e6a920be0a6b78eea962aa53761f08368ee8b05faec84b1caba"
+checksum = "a1c5e1ee031aae07f3c1ae5f3df8b117d09ad765f3b8e148bf551a467a9ff60f"
 dependencies = [
  "bytes",
  "serde",
@@ -985,9 +987,9 @@ dependencies = [
 
 [[package]]
 name = "ntex-h2"
-version = "4.7.2"
+version = "4.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d723ab0bd6ae2aa2997c3c1d779c02725fe589b818e966380bc5b90bfe616fff"
+checksum = "e109dc5a7d4bbcd2fe6ed3f8d64c95f0884ba06e23c241bc2d25ecfdd7f3de32"
 dependencies = [
  "bitflags",
  "fastrand",
@@ -1034,9 +1036,9 @@ dependencies = [
 
 [[package]]
 name = "ntex-io"
-version = "4.10.3"
+version = "4.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "267075b9c3e1f1f43be325a3d0f9e620091e70da7b92a46d900389d452f3658c"
+checksum = "73cb2353d462dfa2cd8e2ceabbb6e6ab2385f8df1afd04c1345b2730a702a517"
 dependencies = [
  "bitflags",
  "log",
@@ -1074,9 +1076,8 @@ dependencies = [
 
 [[package]]
 name = "ntex-net"
-version = "4.14.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5966ec339e0333e385e6fbbcf57778a6faac775078993fabb96d32a707e36046"
+version = "4.15.2"
+source = "git+https://github.com/ntex-rs/ntex.git?branch=uring-tuning#bfcf60e5cb1758d38c4f861765b3709254a738dd"
 dependencies = [
  "bitflags",
  "cfg-if",
@@ -1154,9 +1155,8 @@ dependencies = [
 
 [[package]]
 name = "ntex-server"
-version = "4.8.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "11b6aed5ef0cc1a6bcc2bba06c9b7beec132038c2d9f343266e35915e88e4369"
+version = "4.10.0"
+source = "git+https://github.com/ntex-rs/ntex.git?branch=uring-tuning#bfcf60e5cb1758d38c4f861765b3709254a738dd"
 dependencies = [
  "async-channel",
  "event-listener",
@@ -1190,9 +1190,9 @@ dependencies = [
 
 [[package]]
 name = "ntex-tls"
-version = "4.12.1"
+version = "4.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b899dc705ecb4dade72bcf638c41be25ec128453376153d59c599bccbba5ff6e"
+checksum = "8f3dbffff73ebf3e1c74326da33a9aa3c9f0c7a73b033894ad82824a116e1cb3"
 dependencies = [
  "base64",
  "hex",
@@ -1879,9 +1879,9 @@ dependencies = [
 
 [[package]]
 name = "tracing"
-version = "0.1.44"
+version = "0.1.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
+checksum = "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77"
 dependencies = [
  "pin-project-lite",
  "tracing-core",
@@ -1909,9 +1909,9 @@ dependencies = [
 
 [[package]]
 name = "tracing-subscriber"
-version = "0.3.23"
+version = "0.3.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319"
+checksum = "9e98ad6ef3fc67ef03a0d0907ced80cb96de58862a9bcca4cb7b97405178c213"
 dependencies = [
  "matchers",
  "nu-ansi-term",
