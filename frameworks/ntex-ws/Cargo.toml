@@ -7,15 +7,9 @@ rust-version = "1.97"
 [dependencies]
 mimalloc = { version = "0.1", default-features = false, features = ["v2"] }
 ntex = { version = "4.12", default-features = false, features = ["ws"] }
-ntex-net = "4.15.2"
-ntex-server = "4.10.0"
 
 [profile.release]
 opt-level = 3
 codegen-units = 1
 lto = "fat"
 panic = "abort"
-
-[patch.crates-io]
-ntex-net = { git = "https://github.com/ntex-rs/ntex.git", branch = "uring-tuning" }
-ntex-server = { git = "https://github.com/ntex-rs/ntex.git", branch = "uring-tuning" }
