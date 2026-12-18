@@ -2,7 +2,7 @@ use std::{io, path::Path};
 
 use atoi::FromRadix10SignedChecked;
 use ntex::http::{self, HttpMessage, HttpService, HttpServiceConfig};
-use ntex::server::{Affinity, LoadBalancing};
+use ntex::server::LoadBalancing;
 use ntex::time::Seconds;
 use ntex::tls::server::{TlsServerAcceptor, TlsServerConfig};
 use ntex::tls::{ALPN_HTTP1, Rustls, x509::Identity};
@@ -311,7 +311,6 @@ async fn main() -> std::io::Result<()> {
     // once per load generator process.
     let mut server = ntex::server::build()
         .backlog(4096)
-        .affinity(Affinity::Disabled)
         .load_balancing(LoadBalancing::Reuseport)
         .bind("http", "0.0.0.0:8080", server_cfg(), async move |st| {
             HttpService::new(app(st, true).await)
