@@ -868,8 +868,7 @@ dependencies = [
 [[package]]
 name = "ntex"
 version = "4.13.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "809f6ed180ec0a7d183c69bf80b2c6e54ce11e87606595fa7f79b48fafd9d02c"
+source = "git+https://github.com/ntex-rs/ntex.git#5f95e005181324ccd0b134095570a42dfc4640b8"
 dependencies = [
  "atoi_simd",
  "base64",
@@ -1127,9 +1126,9 @@ dependencies = [
 
 [[package]]
 name = "ntex-rt"
-version = "4.12.0"
+version = "4.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe6ccd3874e761df42c28f195a6385a7bd9634c3109598c20c4cede86a5e130e"
+checksum = "fc91d05a264987a6ba26a26555f0abab40494d01c2d12c2b82711850f73c1484"
 dependencies = [
  "async-channel",
  "atomic-waker",
@@ -1191,8 +1190,7 @@ dependencies = [
 [[package]]
 name = "ntex-tls"
 version = "4.13.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a2ce8188301a93409560bd9b61882d5cfc62e7ccb62851b25e586041bbad794d"
+source = "git+https://github.com/ntex-rs/ntex.git?branch=rustls24#7616e03c70b6d39f540302c68147aeb33bd4d7c8"
 dependencies = [
  "base64",
  "hex",
@@ -1765,9 +1763,9 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "smallvec"
-version = "1.16.6"
+version = "1.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
+checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 
 [[package]]
 name = "socket2"
