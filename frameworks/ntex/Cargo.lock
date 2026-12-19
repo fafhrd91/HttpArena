@@ -839,6 +839,7 @@ dependencies = [
  "atoi",
  "deadpool",
  "flate2",
+ "itoa",
  "mimalloc",
  "ntex",
  "ntex-bytes",
