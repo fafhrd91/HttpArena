@@ -717,9 +717,9 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "libc"
-version = "0.2.191"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "libmimalloc-sys"
@@ -867,8 +867,9 @@ dependencies = [
 
 [[package]]
 name = "ntex"
-version = "4.13.2"
-source = "git+https://github.com/ntex-rs/ntex.git#5f95e005181324ccd0b134095570a42dfc4640b8"
+version = "4.13.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "39075098362aab90eeecf4e3a041a92ff272f78b502e63ecfda85391a02afd73"
 dependencies = [
  "atoi_simd",
  "base64",
@@ -1190,7 +1191,8 @@ dependencies = [
 [[package]]
 name = "ntex-tls"
 version = "4.13.0"
-source = "git+https://github.com/ntex-rs/ntex.git?branch=rustls24#7616e03c70b6d39f540302c68147aeb33bd4d7c8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a2ce8188301a93409560bd9b61882d5cfc62e7ccb62851b25e586041bbad794d"
 dependencies = [
  "base64",
  "hex",

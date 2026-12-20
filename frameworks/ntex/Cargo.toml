@@ -13,7 +13,7 @@ ntex = { version = "4.13", default-features = false, features = ["compress", "ru
 ntex-bytes = "1.18"
 ntex-files = "4.8"
 ntex-io = { version = "4.10", features = ["tokio"] }
-ntex-tls = { version = "4.12", features = ["rustls-ring"] }
+ntex-tls = { version = "4.13", features = ["rustls-ring"] }
 sailfish = "0.11"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
@@ -29,7 +29,3 @@ opt-level = 3
 codegen-units = 1
 lto = "fat"
 panic = "abort"
-
-[patch.crates-io]
-ntex = { git = "https://github.com/ntex-rs/ntex.git" }
-ntex-tls = { git = "https://github.com/ntex-rs/ntex.git", branch = "rustls24" }
